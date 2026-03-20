@@ -1,0 +1,25 @@
+#!/usr/bin/env php
+<?php
+
+// Find autoloader
+$autoloadPaths = [
+    __DIR__ . '/../vendor/autoload.php',       // Package development
+    __DIR__ . '/../../../autoload.php',         // Installed as dependency
+];
+
+$autoloaded = false;
+foreach ($autoloadPaths as $path) {
+    if (file_exists($path)) {
+        require $path;
+        $autoloaded = true;
+        break;
+    }
+}
+
+if (! $autoloaded) {
+    fwrite(STDERR, "Could not find autoloader. Run 'composer install' first.\n");
+    exit(1);
+}
+
+$app = new CalmBackup\Backup\Cli\Application();
+$app->run();

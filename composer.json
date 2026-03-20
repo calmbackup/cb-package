@@ -1,0 +1,42 @@
+{
+    "name": "calmbackup/backup",
+    "description": "Zero-knowledge encrypted backups for PHP applications",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["backup", "encryption", "zero-knowledge", "laravel", "php", "database", "mysql", "postgresql", "sqlite"],
+    "homepage": "https://calmbackup.com",
+    "support": {
+        "issues": "https://github.com/calmbackup/cb-package/issues",
+        "source": "https://github.com/calmbackup/cb-package"
+    },
+    "require": {
+        "php": "^8.2",
+        "ext-openssl": "*",
+        "ext-curl": "*",
+        "ext-json": "*",
+        "ext-phar": "*",
+        "symfony/console": "^6.0|^7.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.0",
+        "mockery/mockery": "^1.6"
+    },
+    "autoload": {
+        "psr-4": {
+            "CalmBackup\\Backup\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "CalmBackup\\Backup\\Tests\\": "tests/"
+        }
+    },
+    "bin": ["bin/calmbackup"],
+    "extra": {
+        "laravel": {
+            "providers": ["CalmBackup\\Backup\\Laravel\\BackupServiceProvider"]
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
