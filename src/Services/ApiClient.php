@@ -58,6 +58,19 @@ class ApiClient
         return $this->get('/account');
     }
 
+    public function notify(string $event, string $reason = ''): void
+    {
+        try {
+            $payload = [];
+            if ($reason !== '') {
+                $payload['reason'] = $reason;
+            }
+            $this->post("/notify/{$event}", $payload);
+        } catch (\Throwable) {
+            // Notification is best-effort, never block on failure
+        }
+    }
+
     protected function buildHeaders(): array
     {
         return [

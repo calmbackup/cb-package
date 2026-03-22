@@ -30,6 +30,11 @@ class RunCommand extends Command
             $output->writeln("<error>{$e->getMessage()}</error>");
             $output->writeln('Run <comment>vendor/bin/calmbackup init</comment> to set up.');
 
+            // Notify if we can determine the API key
+            if (str_contains($e->getMessage(), 'encryption_key')) {
+                $this->notifyKeyMissing($output);
+            }
+
             return Command::FAILURE;
         }
 
@@ -58,5 +63,40 @@ class RunCommand extends Command
         }
 
         return Command::FAILURE;
+    }
+
+    private function notifyKeyMissing(OutputInterface $output): void
+    {
+        try {
+            // Try to read just the API key from config for notification
+            $apiKey = $this->extractApiKey();
+            if ($apiKey === null) {
+                return;
+            }
+
+            $client = new ApiClient($apiKey, 'https://app.calmbackup.com/api/v1', Version::CURRENT);
+            $client->notify('key-missing');
+        } catch (\Throwable) {
+            // Best-effort notification
+        }
+    }
+
+    private function extractApiKey(): ?string
+    {
+        // Try environment variable first
+        $envKey = getenv('CALMBACKUP_API_KEY') ?: ($_ENV['CALMBACKUP_API_KEY'] ?? null);
+        if ($envKey) {
+            return $envKey;
+        }
+
+        // Try config file
+        $configPath = getcwd() . '/calmbackup.php';
+        if (file_exists($configPath)) {
+            $data = require $configPath;
+
+            return $data['api_key'] ?? null;
+        }
+
+        return null;
     }
 }

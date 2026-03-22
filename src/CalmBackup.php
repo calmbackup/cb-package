@@ -107,8 +107,8 @@ class CalmBackup
         } catch (\Throwable $e) {
             $duration = microtime(true) - $startTime;
 
-            // Check if local backup was at least created
-            $localFiles = glob($this->config->localPath . '/*.tar.gz.enc');
+            // Notify the user about the failure
+            $this->apiClient->notify('backup-failed', $e->getMessage());
 
             return new BackupResult(
                 success: false,
