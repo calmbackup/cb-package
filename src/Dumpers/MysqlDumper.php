@@ -8,8 +8,11 @@ class MysqlDumper implements DumperInterface
 
     public function dump(string $outputPath): void
     {
+        // Order matters: `2>&1` first duplicates stderr onto the pipe exec() reads,
+        // *then* `1>outputPath` redirects only stdout to the dump file — so stderr
+        // (warnings/errors) lands in $output for the exception, not inside the dump.
         $cmd = sprintf(
-            'mysqldump --single-transaction --routines --triggers -h %s -P %s -u %s %s %s > %s 2>&1',
+            'mysqldump --single-transaction --routines --triggers -h %s -P %s -u %s %s %s 2>&1 1>%s',
             escapeshellarg($this->config['host']),
             escapeshellarg((string) $this->config['port']),
             escapeshellarg($this->config['username']),
@@ -29,8 +32,27 @@ class MysqlDumper implements DumperInterface
 
     public function verify(string $dumpPath): bool
     {
-        $content = file_get_contents($dumpPath);
-        return str_contains($content, '-- Dump completed');
+        $size = filesize($dumpPath);
+
+        if ($size === false || $size === 0) {
+            throw new \RuntimeException('MySQL dump verification failed: dump file is empty or missing');
+        }
+
+        $tailLength = min($size, 4096);
+        $handle = fopen($dumpPath, 'rb');
+        fseek($handle, -$tailLength, SEEK_END);
+        $tail = fread($handle, $tailLength);
+        fclose($handle);
+
+        if (! str_contains($tail, '-- Dump completed')) {
+            throw new \RuntimeException(sprintf(
+                'MySQL dump verification failed: no "-- Dump completed" marker in the last %d bytes of a %d-byte dump — likely truncated by a killed process, disk full, or dropped connection',
+                $tailLength,
+                $size,
+            ));
+        }
+
+        return true;
     }
 
     public function restore(string $dumpPath): void
